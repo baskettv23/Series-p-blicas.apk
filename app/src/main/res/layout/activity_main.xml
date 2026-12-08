@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/navy"
+    android:orientation="vertical">
+
+    <ProgressBar
+        android:id="@+id/progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:indeterminate="true"
+        android:indeterminateTint="@color/gold"
+        android:visibility="gone" />
+
+    <WebView
+        android:id="@+id/web"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="@color/bar"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/navHome" style="@style/NavBtn" android:text="Inicio" />
+        <Button android:id="@+id/navSeries" style="@style/NavBtn" android:text="Series" />
+        <Button android:id="@+id/navMovies" style="@style/NavBtn" android:text="Películas" />
+        <Button android:id="@+id/navBible" style="@style/NavBtn" android:text="Biblia" />
+        <Button android:id="@+id/navReload" style="@style/NavBtn" android:text="Recargar" />
+        <Button android:id="@+id/navUpdate" style="@style/NavBtn" android:text="Actualizar" />
+    </LinearLayout>
+</LinearLayout>
