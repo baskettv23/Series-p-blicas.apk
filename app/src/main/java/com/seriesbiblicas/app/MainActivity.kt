@@ -1,7 +1,13 @@
 package com.seriesbiblicas.app
 
 import android.annotation.SuppressLint
+import android.app.UiModeManager
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.view.ViewGroup
+import android.widget.EditText
+import java.net.URLEncoder
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -44,6 +50,13 @@ class MainActivity : AppCompatActivity() {
     private var lastLaunch = 0L
     private lateinit var updateBtn: Button
     private var busy = false
+    private lateinit var sideMenu: View
+    private lateinit var content: ViewGroup
+    private var menuOpen = false
+    private val isTv by lazy {
+        (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+                packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +72,7 @@ class MainActivity : AppCompatActivity() {
             R.id.navBible to HOME + "biblia-en-audio/"
         ).forEach { (id, url) -> findViewById<View>(id).setOnClickListener { web.loadUrl(url) } }
         findViewById<View>(R.id.navReload).setOnClickListener { web.reload() }
+        setupSideMenu()
         updateBtn = findViewById(R.id.navUpdate)
         updateBtn.setOnClickListener { checkUpdates(manual = true) }
         if (savedInstanceState == null) checkUpdates(manual = false)
@@ -67,7 +81,12 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (web.canGoBack()) web.goBack() else finish()
+                when {
+                    menuOpen -> closeMenu()
+                    isTv -> openMenu()
+                    web.canGoBack() -> web.goBack()
+                    else -> finish()
+                }
             }
         })
     }
@@ -130,7 +149,64 @@ class MainActivity : AppCompatActivity() {
         web.saveState(outState)
     }
 
+    // ---------- Menú lateral (Google TV) ----------
+
+    private fun setupSideMenu() {
+        sideMenu = findViewById(R.id.sideMenu)
+        content = findViewById(R.id.content)
+        if (isTv) findViewById<View>(R.id.bottomBar).visibility = View.GONE
+
+        fun item(id: Int, action: () -> Unit) =
+            findViewById<View>(id).setOnClickListener { closeMenu(); action() }
+
+        item(R.id.sideBack) { if (web.canGoBack()) web.goBack() }
+        item(R.id.sideHome) { web.loadUrl(HOME) }
+        item(R.id.sideSeries) { web.loadUrl(HOME + "series/") }
+        item(R.id.sideMovies) { web.loadUrl(HOME + "peliculas/") }
+        item(R.id.sideBible) { web.loadUrl(HOME + "biblia-en-audio/") }
+        item(R.id.sideSearch) { askSearch() }
+        item(R.id.sideReload) { web.reload() }
+        item(R.id.sideUpdate) { checkUpdates(manual = true) }
+        item(R.id.sideExit) { finish() }
+
+        if (isTv) Toast.makeText(this, "Pulsa ATRÁS en el control para abrir el menú", Toast.LENGTH_LONG).show()
+    }
+
+    private fun openMenu() {
+        menuOpen = true
+        sideMenu.visibility = View.VISIBLE
+        content.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        val back = findViewById<View>(R.id.sideBack)
+        back.visibility = if (web.canGoBack()) View.VISIBLE else View.GONE
+        (if (web.canGoBack()) back else findViewById(R.id.sideHome)).requestFocus()
+    }
+
+    private fun closeMenu() {
+        menuOpen = false
+        sideMenu.visibility = View.GONE
+        content.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        web.requestFocus()
+    }
+
+    private fun askSearch() {
+        val input = EditText(this).apply { hint = "Nombre de la serie o película"; setSingleLine() }
+        AlertDialog.Builder(this)
+            .setTitle("Buscar")
+            .setView(input)
+            .setPositiveButton("Buscar") { _, _ ->
+                val q = input.text.toString().trim()
+                if (q.isNotEmpty()) web.loadUrl(HOME + "?s=" + URLEncoder.encode(q, "UTF-8"))
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+        input.requestFocus()
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_GUIDE) {
+            if (event.action == KeyEvent.ACTION_UP) { if (menuOpen) closeMenu() else openMenu() }
+            return true
+        }
         if (event.action == KeyEvent.ACTION_UP && (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
                     event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
         ) markTouch()
