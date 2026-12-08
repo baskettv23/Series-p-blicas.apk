@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.app.Activity
+import android.view.KeyEvent
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
@@ -30,6 +32,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.launch
 
@@ -37,14 +40,18 @@ import kotlinx.coroutines.launch
 class PlayerActivity : AppCompatActivity() {
 
     companion object {
-        fun start(ctx: Context, url: String, referer: String?, title: String?) {
-            ctx.startActivity(
-                Intent(ctx, PlayerActivity::class.java)
-                    .putExtra("url", url)
-                    .putExtra("referer", referer)
-                    .putExtra("title", title)
-            )
-        }
+        fun intent(
+            ctx: Context, url: String, page: String, title: String, image: String,
+            season: String, episode: String
+        ): Intent = Intent(ctx, PlayerActivity::class.java)
+            .putExtra("url", url)
+            .putExtra("referer", page)
+            .putExtra("title", title)
+            .putExtra("image", image)
+            .putExtra("season", season)
+            .putExtra("episode", episode)
+
+        private val SPEEDS = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
     }
 
     private lateinit var playerView: PlayerView
@@ -64,6 +71,36 @@ class PlayerActivity : AppCompatActivity() {
 
     private lateinit var srcUrl: String
     private var referer: String? = null
+    private var seriesTitle = ""
+    private var image = ""
+    private var season = ""
+    private var episode = ""
+    private var speedIndex = 2
+    private var resizeIndex = 0
+    private var countdown = 0
+    private lateinit var seekInfo: TextView
+    private lateinit var nextBox: View
+    private lateinit var nextText: TextView
+
+    private val hasNext get() = episode.toIntOrNull() != null && !referer.isNullOrBlank()
+
+    private val periodicSave = object : Runnable {
+        override fun run() {
+            savePosition()
+            handler.postDelayed(this, 15_000)
+        }
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            if (countdown <= 0) { goNext(); return }
+            nextText.text = "Siguiente episodio (${nextLabel()}) en $countdown…"
+            countdown--
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    private val hideSeek = Runnable { seekInfo.visibility = View.GONE }
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("resume", MODE_PRIVATE) }
 
@@ -80,6 +117,10 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_player)
         srcUrl = Resolver.normalize(intent.getStringExtra("url") ?: run { finish(); return })
         referer = intent.getStringExtra("referer")
+        seriesTitle = intent.getStringExtra("title") ?: ""
+        image = intent.getStringExtra("image") ?: ""
+        season = intent.getStringExtra("season") ?: ""
+        episode = intent.getStringExtra("episode") ?: ""
 
         playerView = findViewById(R.id.playerView)
         loading = findViewById(R.id.loading)
@@ -88,7 +129,26 @@ class PlayerActivity : AppCompatActivity() {
         topBar = findViewById(R.id.topBar)
         qualityBtn = findViewById(R.id.quality)
         sniffer = findViewById(R.id.sniffer)
-        findViewById<TextView>(R.id.title).text = intent.getStringExtra("title") ?: ""
+        seekInfo = findViewById(R.id.seekInfo)
+        nextBox = findViewById(R.id.nextBox)
+        nextText = findViewById(R.id.nextText)
+        val label = listOfNotNull(
+            season.takeIf { it.isNotBlank() }?.let { "Temporada $it" },
+            episode.takeIf { it.isNotBlank() }?.let { "Episodio $it" }
+        ).joinToString(" · ")
+        findViewById<TextView>(R.id.title).text = if (label.isBlank()) seriesTitle else "$seriesTitle  ·  $label"
+
+        val btnNext = findViewById<TextView>(R.id.btnNext)
+        if (hasNext) btnNext.visibility = View.VISIBLE
+        btnNext.setOnClickListener { goNext() }
+        val btnSpeed = findViewById<TextView>(R.id.btnSpeed)
+        btnSpeed.setOnClickListener { chooseSpeed(btnSpeed) }
+        val btnResize = findViewById<TextView>(R.id.btnResize)
+        btnResize.setOnClickListener { cycleResize(btnResize) }
+        findViewById<View>(R.id.nextNow).setOnClickListener { goNext() }
+        findViewById<View>(R.id.nextCancel).setOnClickListener {
+            handler.removeCallbacks(tick); nextBox.visibility = View.GONE; playerView.showController()
+        }
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         qualityBtn.setOnClickListener { chooseQuality() }
         btnWeb.setOnClickListener { openWeb() }
@@ -138,7 +198,10 @@ class PlayerActivity : AppCompatActivity() {
         if (s.hls) itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
         val source = DefaultMediaSourceFactory(dataSource).createMediaSource(itemBuilder.build())
 
-        val p = player ?: ExoPlayer.Builder(this).build().also {
+        val p = player ?: ExoPlayer.Builder(this)
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(10_000)
+            .build().also {
             player = it
             playerView.player = it
             it.addListener(listener)
@@ -154,7 +217,11 @@ class PlayerActivity : AppCompatActivity() {
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
             loading.visibility = if (state == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
-            if (state == Player.STATE_ENDED) prefs.edit().remove(srcUrl).apply()
+            if (state == Player.STATE_ENDED) {
+                prefs.edit().remove(srcUrl).apply()
+                Store.removeProgress(this@PlayerActivity, referer?.takeIf { it.isNotBlank() } ?: srcUrl)
+                if (hasNext) showNextCountdown()
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -271,7 +338,93 @@ class PlayerActivity : AppCompatActivity() {
         val p = player ?: return
         val d = p.duration
         val pos = p.currentPosition
-        if (d > 0 && pos > 10_000 && pos < d - 30_000) prefs.edit().putLong(srcUrl, pos).apply()
+        if (d > 0 && pos > 10_000 && pos < d - 30_000) {
+            prefs.edit().putLong(srcUrl, pos).apply()
+            Store.saveProgress(
+                this, WatchEntry(
+                    referer ?: "", seriesTitle, image, season, episode, srcUrl, pos, d, System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    // ---------- Siguiente episodio ----------
+
+    private fun nextLabel() = "E${(episode.toIntOrNull() ?: 0) + 1}"
+
+    private fun showNextCountdown() {
+        countdown = 10
+        nextBox.visibility = View.VISIBLE
+        playerView.hideController()
+        findViewById<View>(R.id.nextNow).requestFocus()
+        handler.removeCallbacks(tick)
+        handler.post(tick)
+    }
+
+    private fun goNext() {
+        handler.removeCallbacks(tick)
+        savePosition()
+        setResult(
+            Activity.RESULT_OK, Intent()
+                .putExtra("next", true)
+                .putExtra("page", referer)
+                .putExtra("season", season)
+                .putExtra("episode", episode)
+        )
+        finish()
+    }
+
+    // ---------- Velocidad, tamaño de imagen y adelantar/retroceder ----------
+
+    private fun chooseSpeed(btn: TextView) {
+        val labels = SPEEDS.map { if (it == 1f) "Normal (1x)" else "${it}x" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Velocidad")
+            .setSingleChoiceItems(labels, speedIndex) { d, i ->
+                speedIndex = i
+                player?.setPlaybackSpeed(SPEEDS[i])
+                btn.text = if (SPEEDS[i] == 1f) "1x" else "${SPEEDS[i]}x"
+                d.dismiss()
+            }.show()
+    }
+
+    private fun cycleResize(btn: TextView) {
+        val modes = listOf(
+            AspectRatioFrameLayout.RESIZE_MODE_FIT to "⤢ Ajustar",
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM to "⤢ Zoom",
+            AspectRatioFrameLayout.RESIZE_MODE_FILL to "⤢ Estirar"
+        )
+        resizeIndex = (resizeIndex + 1) % modes.size
+        playerView.resizeMode = modes[resizeIndex].first
+        btn.text = modes[resizeIndex].second
+    }
+
+    private fun seekBy(ms: Long) {
+        val p = player ?: return
+        val target = (p.currentPosition + ms).coerceAtLeast(0L).let { if (p.duration > 0) it.coerceAtMost(p.duration) else it }
+        p.seekTo(target)
+        seekInfo.text = (if (ms > 0) "⏩ +${ms / 1000} s   " else "⏪ −${-ms / 1000} s   ") + fmt(target)
+        seekInfo.visibility = View.VISIBLE
+        handler.removeCallbacks(hideSeek)
+        handler.postDelayed(hideSeek, 1200)
+    }
+
+    private fun fmt(ms: Long): String {
+        val t = ms / 1000
+        return if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(t / 60, t % 60)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val controllerHidden = !playerView.isControllerFullyVisible && nextBox.visibility != View.VISIBLE
+        if (controllerHidden && player != null && event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> { seekBy(-10_000); return true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> { seekBy(10_000); return true }
+                KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { seekBy(30_000); return true }
+                KeyEvent.KEYCODE_MEDIA_REWIND -> { seekBy(-30_000); return true }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun hideSystemUi() {
@@ -287,8 +440,15 @@ class PlayerActivity : AppCompatActivity() {
         if (hasFocus) hideSystemUi()
     }
 
+    override fun onResume() {
+        super.onResume()
+        handler.removeCallbacks(periodicSave)
+        handler.postDelayed(periodicSave, 15_000)
+    }
+
     override fun onPause() {
         super.onPause()
+        handler.removeCallbacks(periodicSave)
         savePosition()
         player?.pause()
     }

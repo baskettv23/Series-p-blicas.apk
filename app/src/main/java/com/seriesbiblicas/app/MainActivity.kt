@@ -1,13 +1,11 @@
 package com.seriesbiblicas.app
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.UiModeManager
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.view.ViewGroup
-import android.widget.EditText
-import java.net.URLEncoder
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,24 +13,29 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.WebChromeClient
-import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.net.URLEncoder
 
 class MainActivity : AppCompatActivity() {
 
@@ -42,20 +45,43 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
     private lateinit var progress: ProgressBar
+    private lateinit var homeScroll: ScrollView
+    private lateinit var home: HomeScreen
+    private lateinit var sideMenu: View
+    private lateinit var content: ViewGroup
+    private lateinit var updateBtn: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val injectJs by lazy { assets.open("inject.js").bufferedReader().use { it.readText() } }
 
     @Volatile private var lastTouch = 0L
     @Volatile private var pageUrl: String = HOME
     private var lastLaunch = 0L
-    private lateinit var updateBtn: TextView
     private var busy = false
-    private lateinit var sideMenu: View
-    private lateinit var content: ViewGroup
     private var menuOpen = false
+    private var homeVisible = true
+    private var clearHistoryOnLoad = false
+
+    // Serie y episodio que se están viendo
+    private var currentSeries: Series? = null
+    @Volatile private var lastSeason = ""
+    @Volatile private var lastEpisode = ""
+    // Acción pendiente cuando termine de cargar la página (siguiente episodio desde "Seguir viendo")
+    private var pendingGo: Pair<String, Int>? = null
+
     private val isTv by lazy {
         (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
                 packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }
+
+    private val playerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data
+        if (r.resultCode == Activity.RESULT_OK && data?.getBooleanExtra("next", false) == true) {
+            playNext(
+                data.getStringExtra("page") ?: "",
+                data.getStringExtra("season") ?: "",
+                data.getStringExtra("episode") ?: ""
+            )
+        } else if (homeVisible) home.render()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,33 +89,125 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         web = findViewById(R.id.web)
         progress = findViewById(R.id.progress)
+        homeScroll = findViewById(R.id.homeScroll)
+        sideMenu = findViewById(R.id.sideMenu)
+        content = findViewById(R.id.content)
+        updateBtn = findViewById(R.id.sideUpdate)
         setupWeb()
 
-        mapOf(
-            R.id.navHome to HOME,
-            R.id.navSeries to HOME + "series/",
-            R.id.navMovies to HOME + "peliculas/",
-            R.id.navBible to HOME + "biblia-en-audio/"
-        ).forEach { (id, url) -> findViewById<View>(id).setOnClickListener { web.loadUrl(url) } }
+        home = HomeScreen(
+            this, findViewById<LinearLayout>(R.id.homeRoot),
+            onSeries = { chooseVersion(it) },
+            onSeriesLong = { toggleFavorite(it) },
+            onResume = { resume(it) },
+            onResumeLong = { askRemove(it) },
+            onAction = { a ->
+                when (a) {
+                    "menu" -> openMenu()
+                    "search" -> askSearch()
+                    "movies" -> openPage(HOME + "peliculas/")
+                    "bible" -> openPage(HOME + "biblia-en-audio/")
+                }
+            }
+        )
+
+        // Barra inferior (celular)
+        findViewById<View>(R.id.navHome).setOnClickListener { showHome() }
+        findViewById<View>(R.id.navFavs).setOnClickListener {
+            showHome()
+            if (Store.favorites(this).isEmpty())
+                Toast.makeText(this, "Aún no tienes favoritos: mantén pulsada una portada", Toast.LENGTH_LONG).show()
+        }
+        findViewById<View>(R.id.navMovies).setOnClickListener { openPage(HOME + "peliculas/") }
+        findViewById<View>(R.id.navBible).setOnClickListener { openPage(HOME + "biblia-en-audio/") }
         findViewById<View>(R.id.navSearch).setOnClickListener { askSearch() }
         findViewById<View>(R.id.navMenu).setOnClickListener { if (menuOpen) closeMenu() else openMenu() }
         setupSideMenu()
-        updateBtn = findViewById(R.id.sideUpdate)
-        if (savedInstanceState == null) checkUpdates(manual = false)
 
-        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(HOME)
+        showHome()
+        if (savedInstanceState == null) checkUpdates(manual = false)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
                     menuOpen -> closeMenu()
+                    !homeVisible && web.canGoBack() -> web.goBack()
+                    !homeVisible -> showHome()
                     isTv -> openMenu()
-                    web.canGoBack() -> web.goBack()
                     else -> finish()
                 }
             }
         })
     }
+
+    // ---------- Navegación ----------
+
+    private fun showHome() {
+        homeVisible = true
+        homeScroll.visibility = View.VISIBLE
+        home.render()
+        homeScroll.post { home.firstFocus?.requestFocus() }
+    }
+
+    private fun openPage(url: String, series: Series? = null) {
+        homeVisible = false
+        homeScroll.visibility = View.GONE
+        currentSeries = series ?: Catalog.find(this, url)?.first
+        lastSeason = ""; lastEpisode = ""
+        clearHistoryOnLoad = true
+        web.loadUrl(url)
+        web.requestFocus()
+    }
+
+    private fun chooseVersion(s: Series) {
+        if (s.versions.size == 1) { openPage(s.versions[0].url, s); return }
+        AlertDialog.Builder(this)
+            .setTitle(s.title)
+            .setItems(s.versions.map { it.lang }.toTypedArray()) { _, i -> openPage(s.versions[i].url, s) }
+            .show()
+    }
+
+    private fun toggleFavorite(s: Series) {
+        val added = Store.toggleFavorite(this, s)
+        Toast.makeText(this, if (added) "★ ${s.title} agregada a favoritos" else "${s.title} quitada de favoritos", Toast.LENGTH_SHORT).show()
+        if (homeVisible) home.render()
+    }
+
+    private fun askRemove(e: WatchEntry) {
+        AlertDialog.Builder(this)
+            .setTitle(e.title)
+            .setItems(arrayOf("Abrir la serie", "Quitar de Seguir viendo")) { _, i ->
+                if (i == 0) openPage(e.page)
+                else { Store.removeProgress(this, e.page.ifBlank { e.video }); home.render() }
+            }.show()
+    }
+
+    /** Reanuda directamente en el reproductor, sin pasar por la web. */
+    private fun resume(e: WatchEntry) {
+        playerLauncher.launch(
+            PlayerActivity.intent(this, e.video, e.page, e.title, e.image, e.season, e.episode)
+        )
+    }
+
+    /** Siguiente episodio: si la página de la serie está abierta, toca el siguiente número; si no, la abre primero. */
+    private fun playNext(page: String, season: String, episode: String) {
+        val next = (episode.toIntOrNull() ?: return) + 1
+        if (!homeVisible && sameUrl(web.url ?: "", page)) {
+            runGo(season, next)
+        } else {
+            pendingGo = season to next
+            openPage(page)
+        }
+    }
+
+    private fun runGo(season: String, ep: Int) {
+        markTouch()
+        lastLaunch = 0
+        web.evaluateJavascript("window.__sbGo && window.__sbGo(${JSONObject.quote(season)}, $ep)", null)
+    }
+
+    private fun sameUrl(a: String, b: String) =
+        a.substringBefore('#').trimEnd('/').equals(b.substringBefore('#').trimEnd('/'), true)
 
     // ---------- Actualizaciones ----------
 
@@ -144,36 +262,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        web.saveState(outState)
-    }
-
-    // ---------- Menú lateral (Google TV) ----------
+    // ---------- Menú lateral ----------
 
     private fun setupSideMenu() {
-        sideMenu = findViewById(R.id.sideMenu)
-        content = findViewById(R.id.content)
         if (isTv) findViewById<View>(R.id.bottomBar).visibility = View.GONE
         else findViewById<TextView>(R.id.sideHint).text = "Toca fuera del menú para cerrarlo"
 
         fun item(id: Int, action: () -> Unit) =
             findViewById<View>(id).setOnClickListener { closeMenu(); action() }
 
-        item(R.id.sideBack) { if (web.canGoBack()) web.goBack() }
-        item(R.id.sideHome) { web.loadUrl(HOME) }
-        item(R.id.sideSeries) { web.loadUrl(HOME + "series/") }
-        item(R.id.sideMovies) { web.loadUrl(HOME + "peliculas/") }
-        item(R.id.sideBible) { web.loadUrl(HOME + "biblia-en-audio/") }
-        item(R.id.sideTeach) { web.loadUrl(HOME + "ensenanzas/") }
-        item(R.id.sidePraise) { web.loadUrl(HOME + "alabanzas/") }
-        item(R.id.sideDevo) { web.loadUrl(HOME + "devocionales/") }
+        item(R.id.sideBack) { if (web.canGoBack()) web.goBack() else showHome() }
+        item(R.id.sideFav) { currentSeries?.let { toggleFavorite(it) } }
+        item(R.id.sideHome) { showHome() }
+        item(R.id.sideSeries) { showHome() }
+        item(R.id.sideMovies) { openPage(HOME + "peliculas/") }
+        item(R.id.sideBible) { openPage(HOME + "biblia-en-audio/") }
+        item(R.id.sideTeach) { openPage(HOME + "ensenanzas/") }
+        item(R.id.sidePraise) { openPage(HOME + "alabanzas/") }
+        item(R.id.sideDevo) { openPage(HOME + "devocionales/") }
         item(R.id.sideSearch) { askSearch() }
-        item(R.id.sideReload) { web.reload() }
+        item(R.id.sideReload) { if (homeVisible) home.render() else web.reload() }
         item(R.id.sideUpdate) { checkUpdates(manual = true) }
         item(R.id.sideExit) { finish() }
-
-        if (isTv) Toast.makeText(this, "Pulsa ATRÁS en el control para abrir el menú", Toast.LENGTH_LONG).show()
     }
 
     private fun openMenu() {
@@ -181,15 +291,21 @@ class MainActivity : AppCompatActivity() {
         sideMenu.visibility = View.VISIBLE
         content.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         val back = findViewById<View>(R.id.sideBack)
-        back.visibility = if (web.canGoBack()) View.VISIBLE else View.GONE
-        (if (web.canGoBack()) back else findViewById(R.id.sideHome)).requestFocus()
+        back.visibility = if (homeVisible) View.GONE else View.VISIBLE
+        val fav = findViewById<TextView>(R.id.sideFav)
+        val s = currentSeries
+        if (!homeVisible && s != null) {
+            fav.visibility = View.VISIBLE
+            fav.text = if (Store.isFavorite(this, s)) "★  Quitar de favoritos" else "☆  Agregar a favoritos"
+        } else fav.visibility = View.GONE
+        (if (homeVisible) findViewById(R.id.sideHome) else back).requestFocus()
     }
 
     private fun closeMenu() {
         menuOpen = false
         sideMenu.visibility = View.GONE
         content.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        web.requestFocus()
+        if (homeVisible) home.firstFocus?.requestFocus() else web.requestFocus()
     }
 
     private fun askSearch() {
@@ -199,7 +315,7 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Buscar") { _, _ ->
                 val q = input.text.toString().trim()
-                if (q.isNotEmpty()) web.loadUrl(HOME + "?s=" + URLEncoder.encode(q, "UTF-8"))
+                if (q.isNotEmpty()) openPage(HOME + "?s=" + URLEncoder.encode(q, "UTF-8"))
             }
             .setNegativeButton("Cancelar", null)
             .show()
@@ -217,11 +333,13 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    // ---------- Video → ExoPlayer ----------
+
     private fun markTouch() {
         lastTouch = SystemClock.elapsedRealtime()
     }
 
-    /** Solo abrimos ExoPlayer solo si el video aparece justo después de que el usuario tocó algo. */
+    /** Solo abrimos ExoPlayer si el video aparece justo después de que el usuario tocó algo. */
     private fun userInitiated() = SystemClock.elapsedRealtime() - lastTouch < 8000
 
     private fun absolutize(u: String): String = when {
@@ -235,8 +353,11 @@ class MainActivity : AppCompatActivity() {
         if (now - lastLaunch < 3000) return
         lastLaunch = now
         lastTouch = 0
-        val title = web.title?.substringBefore(" – ")?.substringBefore(" - ")
-        PlayerActivity.start(this, absolutize(raw), pageUrl, title)
+        val s = currentSeries ?: Catalog.find(this, pageUrl)?.first
+        val title = s?.title ?: web.title?.substringBefore(" – ")?.substringBefore(" - ") ?: "Series Bíblicas"
+        playerLauncher.launch(
+            PlayerActivity.intent(this, absolutize(raw), pageUrl, title, s?.image ?: "", lastSeason, lastEpisode)
+        )
     }
 
     inner class Bridge {
@@ -251,6 +372,19 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun play(url: String?) {
             if (!url.isNullOrBlank()) handler.post { lastLaunch = 0; launch(url) }
+        }
+
+        @JavascriptInterface
+        fun episode(ep: String?, season: String?) {
+            lastEpisode = ep ?: ""
+            lastSeason = season ?: ""
+        }
+
+        @JavascriptInterface
+        fun goResult(result: String?) {
+            if (result == "end") handler.post {
+                Toast.makeText(this@MainActivity, "No hay más episodios", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -280,7 +414,7 @@ class MainActivity : AppCompatActivity() {
 
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress.visibility = if (newProgress < 100) View.VISIBLE else View.GONE
+                progress.visibility = if (newProgress < 100 && !homeVisible) View.VISIBLE else View.GONE
             }
         }
 
@@ -301,6 +435,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 pageUrl = url
+                Catalog.find(this@MainActivity, url)?.let { currentSeries = it.first }
             }
 
             override fun onPageCommitVisible(view: WebView, url: String) {
@@ -309,6 +444,15 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 view.evaluateJavascript(injectJs, null)
+                if (clearHistoryOnLoad && url.startsWith("http")) {
+                    clearHistoryOnLoad = false
+                    view.clearHistory()
+                }
+                pendingGo?.let { (season, ep) ->
+                    pendingGo = null
+                    // Dar tiempo a que la página arme la lista de episodios
+                    handler.postDelayed({ runGo(season, ep) }, 2500)
+                }
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {

@@ -77,6 +77,91 @@
     }
   }, true);
 
+  // ---- Episodios: saber cuál se tocó y poder pasar al siguiente ----
+  function txt(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function visible(e) { return e.offsetParent !== null || e.getClientRects().length > 0; }
+
+  function seasonNow() {
+    var c = document.querySelectorAll('[class*=active],[class*=selected],[class*=current],[aria-selected=true]');
+    for (var i = 0; i < c.length; i++) { var m = txt(c[i]).match(/^Temporada\s*(\d+)$/i); if (m) return m[1]; }
+    var opts = document.querySelectorAll('select option');
+    for (var j = 0; j < opts.length; j++) if (opts[j].selected) { var mm = txt(opts[j]).match(/Temporada\s*(\d+)/i); if (mm) return mm[1]; }
+    return '';
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    for (var k = 0; k < 4 && el; k++) {
+      var t = txt(el);
+      if (/^\d{1,3}$/.test(t)) {
+        window.__sbLastEp = el;
+        var s = seasonNow();
+        try { SB.episode(t, s); } catch (x) {}
+        return;
+      }
+      el = el.parentElement;
+    }
+  }, true);
+
+  // Elementos visibles cuyo texto es exactamente `label`, priorizando los que están en una cuadrícula de números
+  function findLabel(label, scope) {
+    var all = (scope || document).querySelectorAll('a,button,li,span,div,td');
+    var best = null;
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (txt(e) !== label || !visible(e)) continue;
+      if (e.querySelector('a,button') && e.tagName !== 'A' && e.tagName !== 'BUTTON') continue;
+      var p = e.parentElement, nums = 0;
+      if (p) for (var j = 0; j < p.children.length; j++) if (/^\d{1,3}$/.test(txt(p.children[j]))) nums++;
+      if (nums >= 2) return e;
+      if (!best) best = e;
+    }
+    return best;
+  }
+
+  function findSeason(n) {
+    var all = document.querySelectorAll('a,button,li,span,div,option');
+    for (var i = 0; i < all.length; i++) {
+      var m = txt(all[i]).match(/^Temporada\s*(\d+)$/i);
+      if (m && m[1] === String(n)) return all[i];
+    }
+    return null;
+  }
+
+  function clickEl(e) {
+    try { SB.touch(); } catch (x) {}
+    window.__sbLastEp = e;
+    e.scrollIntoView({ block: 'center' });
+    e.click();
+  }
+
+  function selectSeason(n) {
+    var s = findSeason(n);
+    if (!s) return false;
+    if (s.tagName === 'OPTION') { s.selected = true; s.parentElement.dispatchEvent(new Event('change', { bubbles: true })); }
+    else s.click();
+    return true;
+  }
+
+  // Ir a temporada `season` (puede ser '') episodio `ep`. Si no existe, prueba la temporada siguiente.
+  window.__sbGo = function (season, ep) {
+    function tryEp(sc, n) {
+      var e = findLabel(String(n), sc);
+      if (e) { clickEl(e); try { SB.goResult('ok'); } catch (x) {} return true; }
+      return false;
+    }
+    function step() {
+      var cur = window.__sbLastEp, scope = null;
+      if (cur && cur.parentElement && cur.parentElement.parentElement) scope = cur.parentElement.parentElement;
+      if (tryEp(scope, ep) || tryEp(null, ep)) return;
+      var s = parseInt(season || seasonNow() || '0', 10);
+      if (s > 0 && selectSeason(s + 1)) {
+        setTimeout(function () { if (!tryEp(null, 1)) try { SB.goResult('end'); } catch (x) {} }, 1500);
+      } else { try { SB.goResult('end'); } catch (x) {} }
+    }
+    if (season && seasonNow() !== String(season) && selectSeason(season)) setTimeout(step, 1500); else step();
+  };
+
   // ---- Quitar el menú superior del sitio y el botón "Ayuda" ----
   function hide(e) { if (e && !e.__sbh) { e.__sbh = 1; e.style.setProperty('display', 'none', 'important'); } }
 

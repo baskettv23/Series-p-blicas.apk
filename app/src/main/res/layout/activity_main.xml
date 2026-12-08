@@ -19,11 +19,33 @@
             android:indeterminateTint="@color/gold"
             android:visibility="gone" />
 
-        <WebView
-            android:id="@+id/web"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1">
+
+            <WebView
+                android:id="@+id/web"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <!-- Pantalla de inicio propia (portadas) -->
+            <ScrollView
+                android:id="@+id/homeScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/navy"
+                android:clipToPadding="false"
+                android:fillViewport="true">
+
+                <LinearLayout
+                    android:id="@+id/homeRoot"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/bottomBar"
@@ -33,7 +55,7 @@
             android:orientation="horizontal">
 
             <Button android:id="@+id/navHome" style="@style/NavBtn" android:text="Inicio" />
-            <Button android:id="@+id/navSeries" style="@style/NavBtn" android:text="Series" />
+            <Button android:id="@+id/navFavs" style="@style/NavBtn" android:text="Favoritos" />
             <Button android:id="@+id/navMovies" style="@style/NavBtn" android:text="Películas" />
             <Button android:id="@+id/navBible" style="@style/NavBtn" android:text="Biblia" />
             <Button android:id="@+id/navSearch" style="@style/NavBtn" android:text="Buscar" />
@@ -74,6 +96,7 @@
             android:textStyle="bold" />
 
         <Button android:id="@+id/sideBack" style="@style/SideBtn" android:text="←  Página anterior" />
+        <Button android:id="@+id/sideFav" style="@style/SideBtn" android:text="★  Agregar a favoritos" />
         <Button android:id="@+id/sideHome" style="@style/SideBtn" android:text="⌂  Inicio" />
         <Button android:id="@+id/sideSeries" style="@style/SideBtn" android:text="▶  Series" />
         <Button android:id="@+id/sideMovies" style="@style/SideBtn" android:text="🎬  Películas" />

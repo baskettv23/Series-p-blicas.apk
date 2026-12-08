@@ -1,0 +1,653 @@
+[
+ {
+  "s": "Series bíblicas de RecordTV",
+  "items": [
+   {
+    "t": "Ben-Hur",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/11/BEN-HUR-BANNER-EN-ESTRENO3-OPT.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "ben-hur-sub"
+     ]
+    ]
+   },
+   {
+    "t": "Amor en ruinas",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/10/AMOR-EN-RUINAS-BANNER.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "amor-en-ruinas-sub"
+     ]
+    ]
+   },
+   {
+    "t": "Reyes",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/07/REYES-BANNER-2026-OPT.jpg",
+    "v": [
+     [
+      "Latino",
+      "reyes-audio-latino"
+     ],
+     [
+      "Español",
+      "reyes"
+     ],
+     [
+      "English",
+      "kings"
+     ],
+     [
+      "Português",
+      "reis"
+     ]
+    ]
+   },
+   {
+    "t": "Pablo, el apóstol",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/07/PABLO-BANNER-2026-OPT.jpg",
+    "v": [
+     [
+      "Latino",
+      "pablo-el-apostol-audio-latino"
+     ],
+     [
+      "Subtitulada",
+      "pablo-el-apostol-subtitulada"
+     ],
+     [
+      "Português",
+      "paulo-o-apostolo"
+     ]
+    ]
+   },
+   {
+    "t": "El Señor y la sierva",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/10/EL-SEÑOR-Y-LA-SIERVA-BANNER-FINAL-OPT.jpg",
+    "v": [
+     [
+      "Español",
+      "el-senor-y-la-sierva"
+     ],
+     [
+      "Subtitulada",
+      "el-senor-y-la-sierva-subtitulada"
+     ],
+     [
+      "Português",
+      "o-senhor-e-a-serva"
+     ]
+    ]
+   },
+   {
+    "t": "La vida de Job",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/10/LA-VIDA-DE-JOB-BANNER.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "la-vida-de-job-subtitulada"
+     ],
+     [
+      "English",
+      "the-life-of-job-subtitled"
+     ],
+     [
+      "Português",
+      "a-vida-de-jo"
+     ]
+    ]
+   },
+   {
+    "t": "La reina de Persia",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/07/LA-REINA-DE-PERSIA-BANNER-2026-OPT.jpg",
+    "v": [
+     [
+      "Latino",
+      "la-reina-de-persia-audio-latino"
+     ],
+     [
+      "Subtitulada",
+      "la-reina-de-persia-sub"
+     ],
+     [
+      "English",
+      "the-queen-of-persia"
+     ],
+     [
+      "Português",
+      "a-rainha-da-persia"
+     ]
+    ]
+   },
+   {
+    "t": "Nehemías",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/08/NEHEMIAS-NEW-BANNER1.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "nehemias-subtitulada"
+     ],
+     [
+      "Português",
+      "neemias"
+     ]
+    ]
+   },
+   {
+    "t": "Génesis",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/GENESIS-720.jpg",
+    "v": [
+     [
+      "Español",
+      "genesis-en-espanol"
+     ],
+     [
+      "Español (HD)",
+      "genesis-hd-ok-ru"
+     ],
+     [
+      "Português",
+      "genesis-portugues"
+     ]
+    ]
+   },
+   {
+    "t": "La Biblia (RecordTV)",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/LA-BIBLIA-RECORDTV-720.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "la-biblia-recordtv-subtitulada"
+     ],
+     [
+      "Português",
+      "a-biblia-recordtv"
+     ]
+    ]
+   },
+   {
+    "t": "Jesús",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/layerslider/PORTADA/JESUS-BANNER-2026A-OPT.jpg",
+    "v": [
+     [
+      "Latino",
+      "jesus-audio-latino"
+     ],
+     [
+      "Español (2022)",
+      "jesus-2022"
+     ],
+     [
+      "Português",
+      "jesus-portugues"
+     ]
+    ]
+   },
+   {
+    "t": "Los milagros de Jesús",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/MILAGROS-720.jpg",
+    "v": [
+     [
+      "Español",
+      "los-milagros-de-jesus-hd"
+     ],
+     [
+      "English",
+      "the-miracles-of-jesus"
+     ],
+     [
+      "Português",
+      "milagres-de-jesus"
+     ]
+    ]
+   },
+   {
+    "t": "Jezabel",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/JEZABEL-720.jpg",
+    "v": [
+     [
+      "Español",
+      "jezabel-unife-google-drive"
+     ],
+     [
+      "Português",
+      "jezabel-portugues"
+     ]
+    ]
+   },
+   {
+    "t": "Josué y la tierra prometida",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/JOSUE-720.jpg",
+    "v": [
+     [
+      "Español",
+      "la-tierra-prometida"
+     ],
+     [
+      "English",
+      "the-promised-land"
+     ],
+     [
+      "Português",
+      "a-terra-prometida"
+     ]
+    ]
+   },
+   {
+    "t": "Moisés y los 10 mandamientos",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/MOISES-720.jpg",
+    "v": [
+     [
+      "Español",
+      "moises-y-los-10-mandamientos"
+     ],
+     [
+      "English",
+      "moses"
+     ],
+     [
+      "Português",
+      "os-dez-mandamentos"
+     ]
+    ]
+   },
+   {
+    "t": "José de Egipto",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/JOSE-720.jpg",
+    "v": [
+     [
+      "Español",
+      "jose-de-egipto-hd"
+     ],
+     [
+      "Português",
+      "jose-do-egito"
+     ]
+    ]
+   },
+   {
+    "t": "El rey David",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/DAVID-720.jpg",
+    "v": [
+     [
+      "Latino",
+      "rey-david-hd-audio-latino"
+     ],
+     [
+      "Português",
+      "rei-davi"
+     ]
+    ]
+   },
+   {
+    "t": "El rico y Lázaro",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/07/EL-RICO-Y-LAZARO-BANNER-2026-OPT.jpg",
+    "v": [
+     [
+      "Latino",
+      "el-rico-y-lazaro-audio-latino"
+     ],
+     [
+      "English",
+      "the-rich-man-and-lazarus"
+     ],
+     [
+      "Português",
+      "o-rico-e-lazaro"
+     ]
+    ]
+   },
+   {
+    "t": "Lea",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/LEA-720.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "lea-sub-hd"
+     ],
+     [
+      "Português",
+      "lia"
+     ]
+    ]
+   },
+   {
+    "t": "Sansón y Dalila",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/SANSON-720.jpg",
+    "v": [
+     [
+      "Español",
+      "sanson-y-dalila-hd"
+     ],
+     [
+      "Português",
+      "sansao-e-dalila"
+     ]
+    ]
+   },
+   {
+    "t": "La reina Ester",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/ESTER-720.jpg",
+    "v": [
+     [
+      "Latino",
+      "reina-ester-hd-audio-latino"
+     ],
+     [
+      "Português",
+      "a-historia-de-ester"
+     ]
+    ]
+   },
+   {
+    "t": "Apocalipsis",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/APOCALIPSIS-720.jpg",
+    "v": [
+     [
+      "Español",
+      "apocalipsis"
+     ],
+     [
+      "Subtitulada",
+      "apocalipsis-sub"
+     ],
+     [
+      "Português",
+      "apocalipse"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "s": "Series bíblicas de otros",
+  "items": [
+   {
+    "t": "La Biblia",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/10/LA-BIBLIA-720.jpg",
+    "v": [
+     [
+      "Español",
+      "la-biblia-hd"
+     ],
+     [
+      "English",
+      "the-bible"
+     ],
+     [
+      "Português",
+      "a-biblia"
+     ]
+    ]
+   },
+   {
+    "t": "La colección de la Biblia",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/11/LA-COLECCION-DE-LA-BIBLIA-2.jpg",
+    "v": [
+     [
+      "Español",
+      "la-coleccion-de-la-biblia"
+     ]
+    ]
+   },
+   {
+    "t": "La colección de los Evangelios",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/04/LA-COLECCION-DE-LOS-EVANGELIOS-PORTADA1.jpg",
+    "v": [
+     [
+      "Español",
+      "la-coleccion-de-los-evangelios"
+     ],
+     [
+      "English",
+      "the-gospel-collection"
+     ],
+     [
+      "Português",
+      "a-colecao-dos-evangelhos"
+     ]
+    ]
+   },
+   {
+    "t": "Las fieles",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/08/LAS-FIELES-BANNER-OPT.jpg",
+    "v": [
+     [
+      "Español",
+      "las-fieles"
+     ]
+    ]
+   },
+   {
+    "t": "La casa de David",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/03/LCDD-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "la-casa-de-david"
+     ]
+    ]
+   },
+   {
+    "t": "The Chosen",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/09/IMG-76471157302136.jpg",
+    "v": [
+     [
+      "Latino",
+      "th%c9%98ch0s%c9%98nlatino"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "s": "Documentales",
+  "items": [
+   {
+    "t": "El viaje de Jesucristo",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2026/01/11399230720623.jpg",
+    "v": [
+     [
+      "Español",
+      "el-viaje-de-jesucristo"
+     ]
+    ]
+   },
+   {
+    "t": "Tetelestai",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/11/TETELESTAI-720.jpg",
+    "v": [
+     [
+      "Español",
+      "tetelestai"
+     ]
+    ]
+   },
+   {
+    "t": "Héroes eternos",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/11/HEROES-ETERNOS-720.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "heroes-eternos-sub"
+     ]
+    ]
+   },
+   {
+    "t": "En los pasos de Jesús",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2024/11/EN-LOS-PASOS-DE-JESUS-HEADER.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "en-los-pasos-de-jesus-sub"
+     ]
+    ]
+   },
+   {
+    "t": "Jerusalén: ciudad de fe y furia",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/03/JERUSALEN-BANNER.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "jerusalen-ciudad-de-fe-y-furia-hd-sub"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "s": "Para niños",
+  "items": [
+   {
+    "t": "Theo",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/12/THEO-BANNER.jpg",
+    "v": [
+     [
+      "Latino",
+      "theo-audio-latino"
+     ],
+     [
+      "English",
+      "theo-english-audio"
+     ],
+     [
+      "Português",
+      "theo-portugues"
+     ]
+    ]
+   },
+   {
+    "t": "Mi primera Biblia",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/10/MI-PRIMERA-BIBLIA-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "mi-primera-biblia"
+     ]
+    ]
+   },
+   {
+    "t": "Relatos animados de la Biblia",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/04/RELATOS-ANIMADOS-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "relatos-animados-de-la-biblia"
+     ]
+    ]
+   },
+   {
+    "t": "Rey de gloria",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/10/REY-DE-GLORIA-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "rey-de-gloria"
+     ]
+    ]
+   },
+   {
+    "t": "Héroes de la fe",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/03/ANTORCHAS-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "antorchas-heroes-de-la-fe"
+     ]
+    ]
+   },
+   {
+    "t": "El Superlibro",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2023/01/SuperLibro-Portada.jpg",
+    "v": [
+     [
+      "Español",
+      "el-superlibro"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "s": "Otras series",
+  "items": [
+   {
+    "t": "Historias reales con Cristo",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/12/HISTORIAS-REALES-CON-CRISTO-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "historias-reales-con-cristo"
+     ],
+     [
+      "English",
+      "real-stories-with-christ"
+     ]
+    ]
+   },
+   {
+    "t": "Rompiendo fortalezas",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/11/ROMPIENDO-FORTALEZAS-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "rompiendo-fortalezas"
+     ],
+     [
+      "English",
+      "breaking-strongholds"
+     ]
+    ]
+   },
+   {
+    "t": "La vindicación",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/03/LA-VINDICACION-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "la-vindicacion-completa"
+     ],
+     [
+      "English",
+      "vindication"
+     ]
+    ]
+   },
+   {
+    "t": "Hasta dónde Él llega",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/10/HASTA-DONDE-EL-LLEGA-SUB-BANNER.jpg",
+    "v": [
+     [
+      "Subtitulada",
+      "hasta-donde-el-llega-sub"
+     ]
+    ]
+   },
+   {
+    "t": "Hasta dónde ella llega",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/09/HDEL-PORTADA.jpg",
+    "v": [
+     [
+      "Español",
+      "hasta-donde-ella-llega"
+     ],
+     [
+      "English",
+      "how-far-will-she-go"
+     ]
+    ]
+   },
+   {
+    "t": "Amor sin igual",
+    "img": "https://seriesbiblicas.net/wp-content/uploads/2025/10/AMOR-SIN-IGUAL-BANNER.jpg",
+    "v": [
+     [
+      "Español",
+      "amor-sin-igual"
+     ]
+    ]
+   }
+  ]
+ }
+]
