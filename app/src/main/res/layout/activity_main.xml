@@ -63,6 +63,15 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- ¿Quién está viendo? -->
+    <FrameLayout
+        android:id="@+id/profileScreen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/navy"
+        android:clickable="true"
+        android:visibility="gone" />
+
     <!-- Menú lateral para Google TV: se abre con el botón ATRÁS del control -->
     <LinearLayout
         android:id="@+id/sideMenu"
@@ -98,6 +107,7 @@
         <Button android:id="@+id/sideBack" style="@style/SideBtn" android:text="←  Página anterior" />
         <Button android:id="@+id/sideFav" style="@style/SideBtn" android:text="★  Agregar a favoritos" />
         <Button android:id="@+id/sideHome" style="@style/SideBtn" android:text="⌂  Inicio" />
+        <Button android:id="@+id/sideProfile" style="@style/SideBtn" android:text="👤  Cambiar perfil" />
         <Button android:id="@+id/sideSeries" style="@style/SideBtn" android:text="▶  Series" />
         <Button android:id="@+id/sideMovies" style="@style/SideBtn" android:text="🎬  Películas" />
         <Button android:id="@+id/sideBible" style="@style/SideBtn" android:text="📖  Biblia" />

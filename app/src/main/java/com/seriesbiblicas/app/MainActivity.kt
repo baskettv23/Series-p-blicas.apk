@@ -47,6 +47,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var homeScroll: ScrollView
     private lateinit var home: HomeScreen
+    private lateinit var profiles: ProfileScreen
+    private val kidsMode get() = Profiles.current(this).kids
     private lateinit var sideMenu: View
     private lateinit var content: ViewGroup
     private lateinit var updateBtn: TextView
@@ -104,6 +106,7 @@ class MainActivity : AppCompatActivity() {
             onAction = { a ->
                 when (a) {
                     "menu" -> openMenu()
+                    "profile" -> profiles.show()
                     "search" -> askSearch()
                     "movies" -> openPage(HOME + "peliculas/")
                     "bible" -> openPage(HOME + "biblia-en-audio/")
@@ -123,14 +126,25 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.navSearch).setOnClickListener { askSearch() }
         findViewById<View>(R.id.navMenu).setOnClickListener { if (menuOpen) closeMenu() else openMenu() }
         setupSideMenu()
+        applyProfileUi()
+
+        profiles = ProfileScreen(this, findViewById(R.id.profileScreen), { onProfileChosen() }) { block ->
+            content.descendantFocusability =
+                if (block) ViewGroup.FOCUS_BLOCK_DESCENDANTS else ViewGroup.FOCUS_AFTER_DESCENDANTS
+        }
 
         showHome()
-        if (savedInstanceState == null) checkUpdates(manual = false)
+        if (savedInstanceState == null) {
+            if (Profiles.all(this).size > 1) profiles.show()
+            checkUpdates(manual = false)
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
                     menuOpen -> closeMenu()
+                    profiles.isShowing && Profiles.hasChosen(this@MainActivity) -> { profiles.hide(); showHome() }
+                    profiles.isShowing -> finish()
                     !homeVisible && web.canGoBack() -> web.goBack()
                     !homeVisible -> showHome()
                     isTv -> openMenu()
@@ -142,6 +156,33 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Navegación ----------
 
+    private fun onProfileChosen() {
+        applyProfileUi()
+        currentSeries = null
+        web.loadUrl("about:blank")
+        showHome()
+        Toast.makeText(this, "Hola, ${Profiles.current(this).name}", Toast.LENGTH_SHORT).show()
+    }
+
+    /** El perfil de niños no ve películas, enseñanzas, búsqueda ni las demás secciones. */
+    private fun applyProfileUi() {
+        val adult = if (kidsMode) View.GONE else View.VISIBLE
+        listOf(
+            R.id.sideMovies, R.id.sideBible, R.id.sideTeach, R.id.sidePraise, R.id.sideDevo,
+            R.id.sideSearch, R.id.sideUpdate, R.id.navMovies, R.id.navBible, R.id.navSearch
+        ).forEach { findViewById<View>(it).visibility = adult }
+        findViewById<TextView>(R.id.sideProfile).text = "👤  Cambiar perfil (${Profiles.current(this).name})"
+    }
+
+    /** En el perfil de niños solo se puede abrir la sección infantil. */
+    private fun kidsAllowed(url: String): Boolean {
+        if (!kidsMode) return true
+        val norm = url.substringBefore('?').substringBefore('#').trimEnd('/').lowercase()
+        return Catalog.sections(this).filter { it.name == Profiles.KIDS_SECTION }
+            .flatMap { it.items }.flatMap { it.versions }
+            .any { it.url.trimEnd('/').lowercase() == norm }
+    }
+
     private fun showHome() {
         homeVisible = true
         homeScroll.visibility = View.VISIBLE
@@ -150,6 +191,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openPage(url: String, series: Series? = null) {
+        if (!kidsAllowed(url)) {
+            Toast.makeText(this, "No disponible en el perfil de niños", Toast.LENGTH_SHORT).show(); return
+        }
         homeVisible = false
         homeScroll.visibility = View.GONE
         currentSeries = series ?: Catalog.find(this, url)?.first
@@ -274,6 +318,7 @@ class MainActivity : AppCompatActivity() {
         item(R.id.sideBack) { if (web.canGoBack()) web.goBack() else showHome() }
         item(R.id.sideFav) { currentSeries?.let { toggleFavorite(it) } }
         item(R.id.sideHome) { showHome() }
+        item(R.id.sideProfile) { profiles.show() }
         item(R.id.sideSeries) { showHome() }
         item(R.id.sideMovies) { openPage(HOME + "peliculas/") }
         item(R.id.sideBible) { openPage(HOME + "biblia-en-audio/") }
@@ -323,6 +368,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (profiles.isShowing) return super.dispatchKeyEvent(event)
         if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_GUIDE) {
             if (event.action == KeyEvent.ACTION_UP) { if (menuOpen) closeMenu() else openMenu() }
             return true
@@ -428,6 +474,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (AdBlock.isAd(url)) return true
                 val host = request.url.host ?: ""
+                if (kidsMode && (!host.endsWith("seriesbiblicas.net") || !kidsAllowed(url))) {
+                    Toast.makeText(this@MainActivity, "No disponible en el perfil de niños", Toast.LENGTH_SHORT).show()
+                    return true
+                }
                 if (host.endsWith("seriesbiblicas.net")) return false
                 // Enlaces externos: solo si el usuario los tocó (bloquea redirecciones de anuncios)
                 return !request.hasGesture()

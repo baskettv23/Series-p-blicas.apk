@@ -45,7 +45,10 @@ class HomeScreen(
         val favs = Store.favorites(ctx)
         if (favs.isNotEmpty()) row("★ Mis favoritos", favs.map { seriesCard(it) })
 
-        Catalog.sections(ctx).forEach { s -> row(s.name, s.items.map { seriesCard(it) }) }
+        val kids = Profiles.current(ctx).kids
+        Catalog.sections(ctx)
+            .filter { !kids || it.name == Profiles.KIDS_SECTION }
+            .forEach { s -> row(s.name, s.items.map { seriesCard(it) }) }
 
         root.addView(TextView(ctx).apply {
             text = "Mantén pulsada una portada para agregarla a favoritos"
@@ -69,7 +72,10 @@ class HomeScreen(
         })
         val chips = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; isFocusable = false }
         val chipRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("☰ Menú" to "menu", "🔍 Buscar" to "search", "🎬 Películas" to "movies", "📖 Biblia" to "bible").forEach { (label, action) ->
+        val prof = Profiles.current(ctx)
+        val actions = mutableListOf("👤 ${prof.name}" to "profile", "☰ Menú" to "menu")
+        if (!prof.kids) actions += listOf("🔍 Buscar" to "search", "🎬 Películas" to "movies", "📖 Biblia" to "bible")
+        actions.forEach { (label, action) ->
             chipRow.addView(TextView(ctx).apply {
                 text = label
                 textSize = 15f

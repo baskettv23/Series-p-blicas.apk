@@ -35,7 +35,7 @@ data class WatchEntry(
 }
 
 object Store {
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences("store", Context.MODE_PRIVATE)
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(Profiles.current(ctx).prefsName, Context.MODE_PRIVATE)
 
     // ---------- Seguir viendo ----------
 
