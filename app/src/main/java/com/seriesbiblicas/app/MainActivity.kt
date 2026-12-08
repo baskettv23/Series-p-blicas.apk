@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var lastTouch = 0L
     @Volatile private var pageUrl: String = HOME
     private var lastLaunch = 0L
-    private lateinit var updateBtn: Button
+    private lateinit var updateBtn: TextView
     private var busy = false
     private lateinit var sideMenu: View
     private lateinit var content: ViewGroup
@@ -71,10 +71,10 @@ class MainActivity : AppCompatActivity() {
             R.id.navMovies to HOME + "peliculas/",
             R.id.navBible to HOME + "biblia-en-audio/"
         ).forEach { (id, url) -> findViewById<View>(id).setOnClickListener { web.loadUrl(url) } }
-        findViewById<View>(R.id.navReload).setOnClickListener { web.reload() }
+        findViewById<View>(R.id.navSearch).setOnClickListener { askSearch() }
+        findViewById<View>(R.id.navMenu).setOnClickListener { if (menuOpen) closeMenu() else openMenu() }
         setupSideMenu()
-        updateBtn = findViewById(R.id.navUpdate)
-        updateBtn.setOnClickListener { checkUpdates(manual = true) }
+        updateBtn = findViewById(R.id.sideUpdate)
         if (savedInstanceState == null) checkUpdates(manual = false)
 
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(HOME)
@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
             when {
                 rel == null -> if (manual) Toast.makeText(this@MainActivity, "No se pudo comprobar. Revisa tu conexión.", Toast.LENGTH_LONG).show()
                 rel.build > Updater.currentBuild -> {
-                    updateBtn.text = "Actualizar •"
+                    updateBtn.text = "⬇  Actualizar •"
                     AlertDialog.Builder(this@MainActivity)
                         .setTitle("Nueva versión ${rel.name}")
                         .setMessage("Tienes la versión ${BuildConfig.VERSION_NAME}." +
@@ -155,6 +155,7 @@ class MainActivity : AppCompatActivity() {
         sideMenu = findViewById(R.id.sideMenu)
         content = findViewById(R.id.content)
         if (isTv) findViewById<View>(R.id.bottomBar).visibility = View.GONE
+        else findViewById<TextView>(R.id.sideHint).text = "Toca fuera del menú para cerrarlo"
 
         fun item(id: Int, action: () -> Unit) =
             findViewById<View>(id).setOnClickListener { closeMenu(); action() }
@@ -164,6 +165,9 @@ class MainActivity : AppCompatActivity() {
         item(R.id.sideSeries) { web.loadUrl(HOME + "series/") }
         item(R.id.sideMovies) { web.loadUrl(HOME + "peliculas/") }
         item(R.id.sideBible) { web.loadUrl(HOME + "biblia-en-audio/") }
+        item(R.id.sideTeach) { web.loadUrl(HOME + "ensenanzas/") }
+        item(R.id.sidePraise) { web.loadUrl(HOME + "alabanzas/") }
+        item(R.id.sideDevo) { web.loadUrl(HOME + "devocionales/") }
         item(R.id.sideSearch) { askSearch() }
         item(R.id.sideReload) { web.reload() }
         item(R.id.sideUpdate) { checkUpdates(manual = true) }
@@ -266,6 +270,10 @@ class MainActivity : AppCompatActivity() {
         web.setBackgroundColor(0xFF0B1626.toInt())
         web.addJavascriptInterface(Bridge(), "SB")
         web.setOnTouchListener { _, e ->
+            if (menuOpen) {
+                if (e.action == MotionEvent.ACTION_UP) closeMenu()
+                return@setOnTouchListener true
+            }
             if (e.action == MotionEvent.ACTION_UP) markTouch()
             false
         }
@@ -293,6 +301,10 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 pageUrl = url
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                view.evaluateJavascript(injectJs, null)
             }
 
             override fun onPageFinished(view: WebView, url: String) {

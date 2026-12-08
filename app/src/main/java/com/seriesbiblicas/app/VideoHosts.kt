@@ -38,7 +38,10 @@ object AdBlock {
         "popads.net", "popcash.net", "propellerads.com", "adsterra.com", "exoclick.com", "juicyads.com",
         "onclickads.net", "adcash.com", "hilltopads.net", "mgid.com", "taboola.com", "outbrain.com",
         "a-ads.com", "monetag.com", "profitablegatecpm.com", "highperformanceformat.com",
-        "effectivegatecpm.com", "revcontent.com", "clickadu.com", "adnxs.com", "amazon-adsystem.com"
+        "effectivegatecpm.com", "revcontent.com", "clickadu.com", "adnxs.com", "amazon-adsystem.com",
+        // widgets de chat / ayuda
+        "tawk.to", "crisp.chat", "tidio.co", "tidiochat.com", "jivosite.com", "chatra.io", "livechatinc.com",
+        "smartsupp.com", "zopim.com", "getbutton.io", "chaty.app", "elfsight.com"
     )
 
     fun isAd(url: String): Boolean {

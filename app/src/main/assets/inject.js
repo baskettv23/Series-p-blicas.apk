@@ -77,6 +77,40 @@
     }
   }, true);
 
+  // ---- Quitar el menú superior del sitio y el botón "Ayuda" ----
+  function hide(e) { if (e && !e.__sbh) { e.__sbh = 1; e.style.setProperty('display', 'none', 'important'); } }
+
+  function clean() {
+    var links = document.querySelectorAll('a');
+    for (var i = 0; i < links.length; i++) {
+      var t = (links[i].textContent || '').trim().toUpperCase();
+      if (t !== 'PORTADA' && t !== 'DEVOCIONALES' && t !== 'ENSEÑANZAS') continue;
+      var el = links[i], best = null;
+      while (el && el !== document.body && el !== document.documentElement) {
+        var r = el.getBoundingClientRect();
+        if (r.top + window.scrollY > 400) break;          // solo el menú de arriba, no el pie de página
+        if (r.height >= 260) break;
+        if (r.height > 0) best = el;
+        el = el.parentElement;
+      }
+      hide(best);
+    }
+    var all = document.querySelectorAll('body *');
+    for (var j = 0; j < all.length; j++) {
+      var e = all[j];
+      if (e.__sbh || e.className === 'sb-ov') continue;
+      var cs = getComputedStyle(e);
+      if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
+      var b = e.getBoundingClientRect();
+      var tx = (e.innerText || '').trim();
+      var chatFrame = e.tagName === 'IFRAME' && /chat|widget|tawk|tidio|crisp|jivo|messenger/i.test((e.src || '') + (e.id || '') + (e.title || ''));
+      if (chatFrame || (/^(ayuda|help|chat|soporte)/i.test(tx) && b.width < 420 && b.height < 220)) hide(e);
+      else if (b.top < 5 && /PORTADA/.test(tx)) hide(e);   // menú fijo arriba
+    }
+  }
+
+  [0, 800, 2000, 4000, 7000, 12000, 20000].forEach(function (ms) { setTimeout(clean, ms); });
+
   scan();
   setInterval(scan, 1500);
 })();

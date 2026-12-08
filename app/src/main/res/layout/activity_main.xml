@@ -36,8 +36,8 @@
             <Button android:id="@+id/navSeries" style="@style/NavBtn" android:text="Series" />
             <Button android:id="@+id/navMovies" style="@style/NavBtn" android:text="Películas" />
             <Button android:id="@+id/navBible" style="@style/NavBtn" android:text="Biblia" />
-            <Button android:id="@+id/navReload" style="@style/NavBtn" android:text="Recargar" />
-            <Button android:id="@+id/navUpdate" style="@style/NavBtn" android:text="Actualizar" />
+            <Button android:id="@+id/navSearch" style="@style/NavBtn" android:text="Buscar" />
+            <Button android:id="@+id/navMenu" style="@style/NavBtn" android:text="☰ Menú" />
         </LinearLayout>
     </LinearLayout>
 
@@ -52,6 +52,16 @@
         android:paddingTop="24dp"
         android:paddingEnd="19dp"
         android:visibility="gone">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
         <TextView
             android:layout_width="wrap_content"
@@ -68,6 +78,9 @@
         <Button android:id="@+id/sideSeries" style="@style/SideBtn" android:text="▶  Series" />
         <Button android:id="@+id/sideMovies" style="@style/SideBtn" android:text="🎬  Películas" />
         <Button android:id="@+id/sideBible" style="@style/SideBtn" android:text="📖  Biblia" />
+        <Button android:id="@+id/sideTeach" style="@style/SideBtn" android:text="✝  Enseñanzas" />
+        <Button android:id="@+id/sidePraise" style="@style/SideBtn" android:text="♪  Alabanzas" />
+        <Button android:id="@+id/sideDevo" style="@style/SideBtn" android:text="☀  Devocionales" />
         <Button android:id="@+id/sideSearch" style="@style/SideBtn" android:text="🔍  Buscar" />
         <Button android:id="@+id/sideReload" style="@style/SideBtn" android:text="⟳  Recargar" />
         <Button android:id="@+id/sideUpdate" style="@style/SideBtn" android:text="⬇  Actualizar" />
@@ -78,8 +91,11 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_marginTop="12dp"
+            android:id="@+id/sideHint"
             android:text="ATRÁS cierra el menú"
             android:textColor="#88FFFFFF"
             android:textSize="13sp" />
+        </LinearLayout>
+        </ScrollView>
     </LinearLayout>
 </FrameLayout>
