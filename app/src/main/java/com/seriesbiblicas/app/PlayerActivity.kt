@@ -155,6 +155,7 @@ class PlayerActivity : AppCompatActivity() {
         playerView.keepScreenOn = true
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
             topBar.visibility = v
+            if (v == View.VISIBLE && currentFocus?.let { it === playerView || it.parent === topBar } != false) focusPlayPause()
         })
         hideSystemUi()
 
@@ -409,13 +410,67 @@ class PlayerActivity : AppCompatActivity() {
         handler.postDelayed(hideSeek, 1200)
     }
 
+    private fun togglePause() {
+        val p = player ?: return
+        if (p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING)) p.pause()
+        else {
+            if (p.playbackState == Player.STATE_ENDED) p.seekTo(0)
+            if (p.playbackState == Player.STATE_IDLE) p.prepare()
+            p.play()
+        }
+        showPauseState()
+    }
+
+    private fun showPauseState() {
+        val p = player ?: return
+        seekInfo.text = if (p.playWhenReady) "▶  Reproduciendo" else "⏸  En pausa   " + fmt(p.currentPosition)
+        seekInfo.visibility = View.VISIBLE
+        handler.removeCallbacks(hideSeek)
+        handler.postDelayed(hideSeek, if (p.playWhenReady) 900 else 2500)
+    }
+
+    private fun focusPlayPause() {
+        playerView.post {
+            (playerView.findViewById<View>(androidx.media3.ui.R.id.exo_play_pause)
+                ?: playerView.findViewById(androidx.media3.ui.R.id.exo_play))?.requestFocus()
+        }
+    }
+
     private fun fmt(ms: Long): String {
         val t = ms / 1000
         return if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(t / 60, t % 60)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val p = player
+        // Teclas de reproducción del control: siempre pausan / reanudan
+        if (p != null && nextBox.visibility != View.VISIBLE) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_HEADSETHOOK -> {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) togglePause()
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) { p.pause(); showPauseState() }
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) { p.play(); showPauseState() }
+                    return true
+                }
+            }
+        }
         val controllerHidden = !playerView.isControllerFullyVisible && nextBox.visibility != View.VISIBLE
+        // OK con los controles ocultos: pausa / reanuda al instante y muestra los controles
+        if (controllerHidden && p != null && (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                    event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                togglePause()
+                playerView.showController()
+                focusPlayPause()
+            }
+            return true
+        }
         if (controllerHidden && player != null && event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> { seekBy(-10_000); return true }
